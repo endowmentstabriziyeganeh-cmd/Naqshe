@@ -1,0 +1,93 @@
+<resources>
+    <string name="app_name">مساحت‌یاب UTM</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_input">ورود داده</string>
+    <string name="tab_map">نقشه</string>
+    <string name="tab_split">تقسیم</string>
+    <string name="tab_export">خروجی</string>
+
+    <!-- Common -->
+    <string name="unit_sqm">مترمربع</string>
+    <string name="unit_sqm_short">م²</string>
+    <string name="unit_hectare">هکتار</string>
+    <string name="unit_meter">متر</string>
+    <string name="label_name">نام</string>
+    <string name="label_x">X (شرقی)</string>
+    <string name="label_y">Y (شمالی)</string>
+    <string name="label_elev">ارتفاع</string>
+    <string name="btn_close_polygon">بستن پلی‌گون</string>
+    <string name="btn_delete">حذف</string>
+    <string name="cd_delete_point">حذف نقطه</string>
+    <string name="cd_delete_polygon">حذف پلی‌گون</string>
+    <string name="cd_north_arrow">جهت شمال</string>
+    <string name="cd_zoom_in">بزرگ‌نمایی</string>
+    <string name="cd_zoom_out">کوچک‌نمایی</string>
+    <string name="cd_fit_all">نمایش همه نقاط</string>
+
+    <!-- Data Input Tab -->
+    <string name="section_file_import">ورود از فایل</string>
+    <string name="btn_choose_file">انتخاب فایل txt / csv</string>
+    <string name="hint_file_formats">پشتیبانی از UTF-8 و UTF-16</string>
+    <string name="section_manual_entry">ورود دستی</string>
+    <string name="btn_add">افزودن</string>
+    <string name="section_paste_text">چسباندن متن</string>
+    <string name="placeholder_paste">P1,535120.25,3950210.40,1500</string>
+    <string name="btn_import_text">افزودن متن</string>
+    <string name="section_points_list">فهرست نقاط</string>
+    <string name="hint_points_select">به ترتیب دلخواه «انتخاب» را بزنید.</string>
+    <string name="btn_select">انتخاب</string>
+    <string name="btn_clear_all">پاک کردن همه</string>
+    <string name="btn_clear_confirm">مطمئنید؟ دوباره بزنید</string>
+    <string name="empty_points_title">هنوز نقطه‌ای وارد نشده است</string>
+    <string name="empty_points_subtitle">فایل مختصات را انتخاب کنید، به‌صورت دستی اضافه کنید یا متن را بچسبانید.</string>
+    <string name="msg_file_read_error">فایل باز نشد. متن آن را کپی و در کادر بالا بچسبانید.</string>
+    <string name="msg_min_points_required">حداقل ۳ نقطه لازم است.</string>
+    <string name="msg_polygon_created">پلی‌گون ساخته شد.</string>
+
+    <!-- Map Tab -->
+    <string name="map_default_msg">برای ساخت پلی‌گون، روی نقاط به ترتیب بزنید. برای دیدن مشخصات، داخل پلی‌گون بزنید.</string>
+    <string name="btn_undo_vertex">برگشت رأس</string>
+    <string name="btn_connect_all">وصل همه به ترتیب</string>
+    <string name="btn_fit_all">نمایش همه</string>
+    <string name="empty_map_hint">برای نمایش روی نقشه، ابتدا نقاط را در بخش «ورود داده» اضافه کنید.</string>
+
+    <!-- Split / Polygon Tab -->
+    <string name="empty_polys_title">هنوز پلی‌گونی ساخته نشده است</string>
+    <string name="empty_polys_subtitle">از بخش «نقشه» یا «ورود داده» حداقل ۳ نقطه را به ترتیب انتخاب و پلی‌گون را ببندید.</string>
+    <string name="label_perimeter">محیط</string>
+    <string name="label_side_lengths">طول اضلاع</string>
+    <string name="warning_self_intersect">اضلاع همدیگر را قطع کرده‌اند؛ مساحت درست نیست. ترتیب نقاط را اصلاح کنید.</string>
+    <string name="label_divide_polygon">تقسیم پلی‌گون</string>
+    <string name="label_base_side">ضلع مبنا</string>
+    <string name="opt_parallel">موازی ضلع</string>
+    <string name="opt_perpendicular">عمود بر ضلع</string>
+    <string name="opt_by_count">به تعداد</string>
+    <string name="opt_by_area">مساحت هر قطعه (مترمربع)</string>
+    <string name="placeholder_count_or_area">تعداد یا مساحت</string>
+    <string name="label_reverse">شروع از سمت مقابل</string>
+    <string name="btn_divide">تقسیم کن</string>
+    <string name="error_divide_invalid">تقسیم انجام نشد: تعداد ۲ تا ۲۰۰، یا مساحتی کوچک‌تر از مساحت کل وارد کنید. اضلاع هم نباید متقاطع باشند.</string>
+    <string name="warning_multi_piece">به دلیل شکل زمین، بعضی قطعه‌ها ممکن است دو تکه شده باشند. نقشه را بررسی کنید.</string>
+    <string name="label_cut_points_coords">مختصات نقاط تقسیم</string>
+    <string name="btn_delete_polygon">حذف پلی‌گون</string>
+    <string name="btn_export_polygon">خروجی txt این پلی‌گون</string>
+    <string name="btn_export_piece">خروجی txt این قطعه</string>
+    <string name="btn_show_whole_polygon">مشخصات کل پلی‌گون</string>
+    <string name="cd_close_info">بستن مشخصات</string>
+
+    <!-- Export Tab -->
+    <string name="section_export_all">خروجی همه نقاط</string>
+    <string name="btn_export_txt">فایل txt</string>
+    <string name="btn_save_file">ذخیره فایل</string>
+    <string name="btn_share_text">اشتراک‌گذاری</string>
+    <string name="btn_copy_text">کپی متن</string>
+    <string name="msg_no_points_export">هنوز نقطه‌ای وارد نشده است.</string>
+    <string name="msg_copied">متن کپی شد.</string>
+    <string name="msg_file_saved">فایل ذخیره شد.</string>
+    <string name="msg_file_save_error">فایل ذخیره نشد؛ می‌توانید متن را کپی یا اشتراک‌گذاری کنید.</string>
+    <string name="label_total_points">تعداد کل نقاط</string>
+    <string name="label_total_polygons">تعداد پلی‌گون‌ها</string>
+    <string name="label_total_cut_points">نقاط جدید تقسیم</string>
+    <string name="label_preview_content">پیش‌نمایش خروجی</string>
+</resources>

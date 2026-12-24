@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مساحت‌یاب UTM</title>
+<meta name="claude:search" content="ابزار موبایلی نقشه‌برداری: ورود نقاط UTM دستی یا از فایل متنی، رسم آن‌ها، ساخت پلی‌گون و محاسبه مساحت و طول اضلاع. UTM polygon area calculator.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2ef;--card:#fff;--ink:#14251f;--line:#c5d2cc;--acc:#0b6e5a;--on:#fff;--mark:#c2185b;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a17;--card:#172521;--ink:#e3eee9;--line:#31473f;--acc:#4cc2a4;--on:#06201a;--mark:#ff6fa5}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a17;--card:#172521;--ink:#e3eee9;--line:#31473f;--acc:#4cc2a4;--on:#06201a;--mark:#ff6fa5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Vazirmatn,Tahoma,sans-serif}
+main{max-width:640px;margin:auto;padding:10px}
+canvas{width:100%;height:55vh;background:var(--card);border:1px solid var(--line);border-radius:6px;touch-action:none;display:block}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+select,button,input,textarea,.file{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+input{flex:1;min-width:0;width:80px}
+textarea{width:100%;height:80px;direction:ltr}
+#res{font-size:20px;font-weight:700;color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{border-bottom:1px solid var(--line);padding:4px;text-align:center}
+.n{direction:ltr;unicode-bidi:isolate}
+h2{font-size:15px;margin:16px 0 0}
+main{padding-bottom:90px}
+canvas{height:calc(100vh - 240px);min-height:280px}
+button,select{min-height:44px}
+h2{margin:8px 0}
+.g2{display:grid;grid-template-columns:1fr 1fr}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;margin:8px 0}
+#f{width:100%}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{border:0;border-radius:0;line-height:1.4;font-size:13px}
+nav button[aria-current]{background:var(--acc);color:var(--on);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<section id="tab-map" hidden>
+<canvas id="c" aria-label="نقشه نقاط"></canvas>
+<div id="msg" role="status">برای ساخت پلی‌گون، روی نقاط به ترتیب بزنید. برای دیدن مشخصات، داخل پلی‌گون بزنید.</div>
+<div class="row g2"><button class="p" id="close">بستن پلی‌گون</button><button id="undo">برگشت رأس</button><button id="all">وصل همه به ترتیب</button><button id="fit">نمایش همه</button></div>
+</section>
+
+<section id="tab-pts">
+<h2>ورود از فایل</h2>
+<input type="file" id="f" aria-label="انتخاب فایل txt">
+<div id="fmsg" role="status"></div>
+<details><summary>ورود دستی</summary>
+<div class="row"><input id="nm" placeholder="نام"><input id="e" inputmode="decimal" placeholder="X (شرقی)"><input id="nn" inputmode="decimal" placeholder="Y (شمالی)"><button class="p" id="add">افزودن</button></div></details>
+<details><summary>چسباندن متن</summary>
+<textarea id="t" placeholder="P1,535120.25,3950210.40,1500"></textarea><div class="row"><button id="imp">افزودن متن</button></div></details>
+<h2>فهرست نقاط</h2>
+<div>به ترتیب دلخواه «انتخاب» را بزنید.</div>
+<table id="tb"></table>
+<div class="row"><button class="p" id="close2">بستن پلی‌گون</button><button id="clr">پاک کردن همه</button></div>
+</section>
+
+<section id="tab-poly" hidden>
+<div id="info"></div>
+<div id="polys"></div>
+</section>
+
+<section id="tab-out" hidden>
+<h2>خروجی همه نقاط</h2>
+<div class="row g2"><button class="p" id="exp">فایل txt</button></div>
+<div id="xbox"><div id="xmsg" role="status"></div>
+<textarea id="xt" readonly hidden></textarea>
+<div class="row"><button id="cp" hidden>کپی متن</button></div></div>
+</section>
+</main>
+<nav>
+<button data-tab="pts" aria-current="page">📍<br>ورود داده</button><button data-tab="map">🗺️<br>نقشه</button><button data-tab="poly">✂️<br>تقسیم</button><button data-tab="out">💾<br>خروجی</button>
+</nav>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d');
+let S={pts:[],polys:[],cur:[]},v={x:0,y:0,s:1},armed=false;
+try{S=JSON.parse(localStorage.getItem('utm'))||S}catch(e){}
+const save=()=>{try{localStorage.setItem('utm',JSON.stringify(S))}catch(e){}};
+const lat=s=>s.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
+const say=m=>$('msg').textContent=m;
+const fmt=(x,d=2)=>x.toLocaleString('en-US',{maximumFractionDigits:d});
+const esc=s=>s.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+
+/* هر خط: [نام] X Y [ارتفاع] ؛ اگر X و Y جابه‌جا باشند اصلاح می‌شود */
+function parse(line){
+  const a=lat(line).trim().split(/[\s,;،]+/).filter(Boolean);
+  const num=t=>/^-?\d+(\.\d+)?$/.test(t);
+  for(let i=0;i<a.length-1;i++){
+    if(!num(a[i])||!num(a[i+1]))continue;
+    let x=+a[i],y=+a[i+1];
+    if(x>=1e6&&y<1e6)[x,y]=[y,x];
+    if(x<1e5||x>=1e6||y<0||y>1e7)continue;
+    return{n:a.slice(0,i).join(' '),x,y,r:line.includes(',')?lat(line).split(',').slice(i+2).map(t=>t.trim()):a.slice(i+2,i+3)};
+  }
+}
+function addLines(text){
+  let ok=0,bad=0;
+  text.split(/\r?\n/).filter(l=>l.trim()&&!/^\s*name\s*,/i.test(l)).forEach(l=>{
+    const p=parse(l);
+    if(!p){bad++;return}
+    p.n=p.n||String(S.pts.length+1);p.r=p.r.length?p.r:['','','','','',''];S.pts.push(p);ok++;
+  });
+  say(ok+' نقطه اضافه شد'+(bad?'؛ '+bad+' خط خوانده نشد (X باید ۶ رقمی و Y شمالی باشد).':'.'));
+  $('fmsg').textContent=$('msg').textContent;
+  if(ok){fit();update()}
+  return ok;
+}
+function calc(ids){
+  let a=0,len=0,o=S.pts[ids[0]];
+  const sides=ids.map((id,i)=>{
+    const p=S.pts[id],q=S.pts[ids[(i+1)%ids.length]];
+    a+=(p.x-o.x)*(q.y-o.y)-(q.x-o.x)*(p.y-o.y);
+    const d=Math.hypot(q.x-p.x,q.y-p.y);len+=d;
+    return p.n+'–'+q.n+': '+fmt(d);
+  });
+  return{a:Math.abs(a)/2,len,sides};
+}
+function crosses(ids){
+  const P=ids.map(i=>S.pts[i]),n=P.length;
+  const o=(a,b,c)=>Math.sign((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x));
+  for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){
+    if(i==0&&j==n-1)continue;
+    const a=P[i],b=P[i+1],d=P[j],e=P[(j+1)%n];
+    if(o(a,b,d)*o(a,b,e)<0&&o(d,e,a)*o(d,e,b)<0)return true;
+  }
+}
+/* تقسیم: s در جهت پیشروی، t در امتداد خط برش */
+function clip(P,c,k){
+  const out=[];
+  P.forEach((a,i)=>{
+    const b=P[(i+1)%P.length],A=(a[0]-c)*k<=0,B=(b[0]-c)*k<=0;
+    if(A)out.push(a);
+    if(A!=B)out.push([c,a[1]+(b[1]-a[1])*(c-a[0])/(b[0]-a[0])]);
+  });
+  return out;
+}
+const signed=P=>P.reduce((s,a,i)=>{const b=P[(i+1)%P.length];return s+a[0]*b[1]-b[0]*a[1]},0)/2;
+function divide(ids,o){
+  const pts=ids.map(i=>S.pts[i]),A=pts[o.side],B=pts[(o.side+1)%pts.length];
+  const L=Math.hypot(B.x-A.x,B.y-A.y);if(!L||crosses(ids))return;
+  const u=[(B.x-A.x)/L,(B.y-A.y)/L];
+  const ccw=signed(pts.map(p=>[p.x-A.x,p.y-A.y]))>0;
+  let n=o.mode=='par'?(ccw?[-u[1],u[0]]:[u[1],-u[0]]):u;
+  if(o.rev)n=[-n[0],-n[1]];
+  const d=[-n[1],n[0]];
+  const P=pts.map(p=>{const x=p.x-A.x,y=p.y-A.y;return[x*n[0]+y*n[1],x*d[0]+y*d[1]]});
+  const T=Math.abs(signed(P)),min=Math.min(...P.map(p=>p[0])),max=Math.max(...P.map(p=>p[0]));
+  const step=o.type=='n'?T/Math.round(o.val):o.val,count=Math.ceil(T/step-1e-6);
+  if(!(count>1&&count<=200))return;
+  const cuts=[min];
+  for(let k=1;k<count;k++){
+    let lo=min,hi=max;
+    for(let j=0;j<60;j++){const m=(lo+hi)/2;Math.abs(signed(clip(P,m,1)))<k*step?lo=m:hi=m}
+    cuts.push(lo);
+  }
+  cuts.push(max);
+  const world=([s,t])=>({x:A.x+s*n[0]+t*d[0],y:A.y+s*n[1]+t*d[1]});
+  const pieces=[],lines=[];
+  for(let k=0;k<count;k++){
+    const Q=clip(clip(P,cuts[k+1],1),cuts[k],-1),a=signed(Q);
+    let cs=0,ct=0;
+    Q.forEach((p,i)=>{const q=Q[(i+1)%Q.length],f=p[0]*q[1]-q[0]*p[1];cs+=(p[0]+q[0])*f;ct+=(p[1]+q[1])*f});
+    pieces.push({a:Math.abs(a),c:world([cs/(6*a),ct/(6*a)]),v:Q.map(world)});
+  }
+  let multi=false;
+  cuts.slice(1,-1).forEach(c=>{
+    const t=[];
+    P.forEach((a,i)=>{const b=P[(i+1)%P.length];if((a[0]<c)!=(b[0]<c))t.push(a[1]+(b[1]-a[1])*(c-a[0])/(b[0]-a[0]))});
+    t.sort((a,b)=>a-b);if(t.length>2)multi=true;
+    lines.push(t.map(v=>world([c,v])));
+  });
+  return{pieces,lines,multi};
+}
+/* نام نقاط جدید: همان پیشوند و تعداد رقم نقاط قبلی، با شماره بعدی */
+function cutPts(r,i){
+  const split=p=>p.n.match(/^(.*?)(\d+)$/);
+  const last=[...S.pts].reverse().map(split).find(Boolean);
+  const pre=last?last[1]:'',width=last?last[2].length:1;
+  let num=Math.max(0,...S.pts.map(split).filter(m=>m&&m[1]==pre).map(m=>+m[2]));
+  S.polys.slice(0,i).forEach(ids=>{const o=(S.div||{})[ids.join()],d=o&&divide(ids,o);if(d)num+=d.lines.flat().length});
+  return r.lines.flat().map(p=>({n:pre+String(++num).padStart(width,'0'),x:p.x,y:p.y}));
+}
+const hgt=p=>+(p.r&&p.r[0])||0;
+const csv=list=>list.length?'\uFEFFName,Easting,Northing,El_Height\r\n'+list.map(p=>[p.n.replace(/,/g,'-'),p.x.toFixed(3),p.y.toFixed(3),hgt(p).toFixed(3)].join(',')).join('\r\n')+'\r\n':'';
+function exportText(){
+  const all=[...S.pts];
+  S.polys.forEach((ids,i)=>{const o=(S.div||{})[ids.join()],r=o&&divide(ids,o);if(r)all.push(...cutPts(r,i))});
+  return csv(all);
+}
+async function saveTxt(data,filename){
+  const m=t=>$('xmsg').textContent=t;
+  if(!data)return m('هنوز نقطه‌ای وارد نشده است.');
+  $('xt').value=data;$('xt').hidden=$('cp').hidden=false;showTab('out');
+  if(!window.claude){
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain'}));
+    a.download=filename;document.body.append(a);a.click();a.remove();
+    return m('دانلود فایل شروع شد.');
+  }
+  try{
+    const d=await window.claude.use('downloads');
+    if(!d)return m('ذخیره فایل در این نما پشتیبانی نمی‌شود؛ «کپی متن» را بزنید.');
+    await d.save({filename,data});m('فایل ذخیره شد.');
+  }catch(e){m(e.code=='host_unavailable'?'این اپ نمی‌تواند فایل ذخیره کند؛ لینک برنامه را در مرورگر Chrome باز کنید یا «کپی متن» را بزنید.':'فایل ذخیره نشد ('+(e.code||e.message)+')؛ «کپی متن» را بزنید.')}
+}
+function inside(P,X,Y){
+  let t=false;
+  P.forEach((a,j)=>{const b=P[(j+1)%P.length];if((a[1]>Y)!=(b[1]>Y)&&X<a[0]+(b[0]-a[0])*(Y-a[1])/(b[1]-a[1]))t=!t});
+  return t;
+}
+function polyAt(X,Y){
+  let best=-1,ba=Infinity;
+  S.polys.forEach((ids,i)=>{
+    const area=calc(ids).a;if(inside(ids.map(k=>scr(S.pts[k])),X,Y)&&area<ba){ba=area;best=i}
+  });
+  return best;
+}
+let shown=-1,shownK=-1;
+function polyRows(i){
+  const ids=S.polys[i],o=(S.div||{})[ids.join()],r=o&&divide(ids,o);
+  return{r,list:[...ids.map(k=>S.pts[k]),...(r?cutPts(r,i):[])]};
+}
+function showPoly(i){
+  shown=i;shownK=-1;const ids=S.polys[i];
+  if(!ids){$('info').innerHTML='';return}
+  const m=calc(ids),{r,list}=polyRows(i);
+  $('info').innerHTML=`<h2>مشخصات پلی‌گون ${i+1}</h2><div>${ids.length} رأس، مساحت <span class="n">${fmt(m.a)}</span> مترمربع، محیط <span class="n">${fmt(m.len)}</span> متر</div>${m.sides.map(x=>'<div class="n">'+esc(x)+'</div>').join('')}${r?pieceBtns(r,i):''}<table><tr><th>نام</th><th>X</th><th>Y</th></tr>${list.map(p=>`<tr><td class="n">${esc(p.n)}</td><td>${p.x.toFixed(3)}</td><td>${p.y.toFixed(3)}</td></tr>`).join('')}</table><div class="row"><button class="p" data-ex="${i}">خروجی txt این پلی‌گون</button></div>`;
+  showTab('poly');
+}
+$('cp').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('xt').value)}
+  catch(e){$('xt').select();if(!document.execCommand('copy'))return $('xmsg').textContent='متن انتخاب شد؛ خودتان کپی کنید.'}
+  $('xmsg').textContent='متن کپی شد.';
+};
+/* رأس‌های یک قطعه با نام و ارتفاع نقاط */
+function pieceList(i,k){
+  const{r}=polyRows(i);if(!r||!r.pieces[k])return[];
+  const known=[...S.polys[i].map(id=>S.pts[id]),...cutPts(r,i)];
+  const same=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<.001;
+  return r.pieces[k].v.map(v=>known.find(p=>same(p,v))||{n:'?',x:v.x,y:v.y}).filter((p,j,a)=>a.length<2||!same(p,a[(j+1)%a.length]));
+}
+const table=list=>`<table><tr><th>نام</th><th>X</th><th>Y</th></tr>${list.map(p=>`<tr><td class="n">${esc(p.n)}</td><td>${p.x.toFixed(3)}</td><td>${p.y.toFixed(3)}</td></tr>`).join('')}</table>`;
+const pieceBtns=(r,i)=>`<div class="row">${r.pieces.map((p,k)=>`<button data-show="${i},${k}"${shown===i&&shownK===k?' class="p"':''}>قطعه ${k+1}: ${fmt(p.a)} م²</button>`).join('')}</div>`;
+function showPiece(i,k){
+  shown=i;shownK=k;
+  const list=pieceList(i,k),r=polyRows(i).r;let len=0;
+  const sides=list.map((p,j)=>{const q=list[(j+1)%list.length],d=Math.hypot(q.x-p.x,q.y-p.y);len+=d;return`<div class="n">${esc(p.n+'–'+q.n)}: ${fmt(d)}</div>`}).join('');
+  $('info').innerHTML=`<h2>قطعه ${k+1} از پلی‌گون ${i+1}</h2><div id="res"><span class="n">${fmt(r.pieces[k].a)}</span> مترمربع</div><div>محیط: <span class="n">${fmt(len)}</span> متر</div>${sides}${table(list)}<div class="row"><button class="p" data-exp="${i},${k}">خروجی txt این قطعه</button><button data-show="${i}">مشخصات کل پلی‌گون</button></div>${pieceBtns(r,i)}`;
+  showTab('poly');
+}
+function divUI(ids,i){
+  const o=(S.div||{})[ids.join()]||{side:0,mode:'par',type:'n',val:''};
+  const opt=(v,l,cur)=>`<option value="${v}"${v==cur?' selected':''}>${l}</option>`;
+  const r=o.val?divide(ids,o):null;
+  let h=`<div class="row"><b style="width:100%">تقسیم پلی‌گون</b><select id="sd${i}" aria-label="ضلع مبنا">${ids.map((id,k)=>opt(k,'ضلع '+esc(S.pts[id].n+' – '+S.pts[ids[(k+1)%ids.length]].n),o.side)).join('')}</select><select id="md${i}">${opt('par','موازی ضلع',o.mode)}${opt('per','عمود بر ضلع',o.mode)}</select><select id="ty${i}">${opt('n','به تعداد',o.type)}${opt('a','مساحت هر قطعه (مترمربع)',o.type)}</select><input id="vl${i}" inputmode="decimal" placeholder="تعداد یا مساحت" value="${o.val}"><label><input type="checkbox" id="rv${i}" style="width:auto"${o.rev?' checked':''}> شروع از سمت مقابل</label><button class="p" data-dv="${i}">تقسیم کن</button></div>`;
+  if(o.val&&!r)h+='<div>تقسیم انجام نشد: تعداد ۲ تا ۲۰۰، یا مساحتی کوچک‌تر از مساحت کل وارد کنید. اضلاع هم نباید متقاطع باشند.</div>';
+  if(r){
+    if(r.multi)h+='<div>⚠️ به دلیل شکل زمین، بعضی قطعه‌ها ممکن است دو تکه شده باشند. نقشه را بررسی کنید.</div>';
+    h+=pieceBtns(r,i);
+    h+=`<b>مختصات نقاط تقسیم</b><table><tr><th>نام</th><th>X</th><th>Y</th></tr>${cutPts(r,i).map(p=>`<tr><td class="n">${p.n}</td><td>${p.x.toFixed(3)}</td><td>${p.y.toFixed(3)}</td></tr>`).join('')}</table>`;
+  }
+  return h;
+}
+const scr=p=>[c.clientWidth/2+(p.x-v.x)*v.s,c.clientHeight/2-(p.y-v.y)*v.s];
+let refit=false;
+function showTab(t){
+  ['map','pts','poly','out'].forEach(k=>$('tab-'+k).hidden=k!==t);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  scrollTo(0,0);
+  if(t==='map'){if(refit){refit=false;fit()}else draw()}
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function draw(){
+  if(!c.clientWidth)return;
+  const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+  c.width=w*r;c.height=h*r;g.setTransform(r,0,0,r,0,0);
+  const col=n=>getComputedStyle(document.documentElement).getPropertyValue(n);
+  g.font='12px Vazirmatn,Tahoma';
+  const step=10**Math.ceil(Math.log10(60/v.s));
+  g.strokeStyle=col('--line');g.lineWidth=.5;g.beginPath();
+  for(let x=Math.ceil((v.x-w/2/v.s)/step)*step;x<v.x+w/2/v.s;x+=step){const X=scr({x,y:v.y})[0];g.moveTo(X,0);g.lineTo(X,h)}
+  for(let y=Math.ceil((v.y-h/2/v.s)/step)*step;y<v.y+h/2/v.s;y+=step){const Y=scr({x:v.x,y})[1];g.moveTo(0,Y);g.lineTo(w,Y)}
+  g.stroke();
+  g.fillStyle=col('--ink');g.fillText('شبکه: '+step+' متر',w-8,h-8);g.fillText('N ↑',30,18);
+  const path=(ids,closed,color)=>{
+    g.beginPath();ids.forEach((id,i)=>g[i?'lineTo':'moveTo'](...scr(S.pts[id])));
+    g.strokeStyle=g.fillStyle=col(color);g.lineWidth=2;
+    if(closed){g.closePath();g.globalAlpha=.15;g.fill();g.globalAlpha=1}
+    g.stroke();
+  };
+  S.polys.forEach(p=>path(p,true,'--acc'));
+  S.polys.forEach(ids=>{
+    const o=(S.div||{})[ids.join()],r=o&&divide(ids,o);if(!r)return;
+    g.strokeStyle=g.fillStyle=col('--mark');g.lineWidth=1.5;g.setLineDash([6,4]);
+    r.lines.forEach(l=>{for(let j=0;j+1<l.length;j+=2){g.beginPath();g.moveTo(...scr(l[j]));g.lineTo(...scr(l[j+1]));g.stroke()}});
+    g.setLineDash([]);
+    r.pieces.forEach((p,k)=>g.fillText(k+1,...scr(p.c)));
+    cutPts(r,S.polys.indexOf(ids)).forEach(q=>{const[X,Y]=scr(q);g.beginPath();g.arc(X,Y,3,0,7);g.fill();g.fillText(q.n,X+4,Y+12)});
+  });
+  if(S.cur.length)path(S.cur,false,'--mark');
+  const d=S.polys[shown]&&shownK>=0&&polyRows(shown).r;
+  if(d&&d.pieces[shownK]){
+    g.beginPath();d.pieces[shownK].v.forEach((q,j)=>g[j?'lineTo':'moveTo'](...scr(q)));g.closePath();
+    g.fillStyle=col('--mark');g.globalAlpha=.3;g.fill();g.globalAlpha=1;
+  }
+  S.pts.forEach((p,i)=>{
+    const[X,Y]=scr(p);
+    g.fillStyle=col(S.cur.includes(i)?'--mark':'--ink');
+    g.beginPath();g.arc(X,Y,4,0,7);g.fill();g.fillText(p.n+(S.cur.includes(i)?' ('+(S.cur.indexOf(i)+1)+')':''),X-6,Y-6);
+  });
+}
+function fit(){
+  if(!c.clientWidth){refit=true;return}
+  if(S.pts.length){
+    const xs=S.pts.map(p=>p.x),ys=S.pts.map(p=>p.y);
+    const a=Math.min(...xs),b=Math.max(...xs),d=Math.min(...ys),e=Math.max(...ys);
+    v={x:(a+b)/2,y:(d+e)/2,s:Math.min((c.clientWidth-60)/(b-a||50),(c.clientHeight-60)/(e-d||50))};
+  }
+  draw();
+}
+function update(){
+  $('polys').innerHTML=!S.polys.length?'<p>هنوز پلی‌گونی ساخته نشده است.</p>':S.polys.map((ids,i)=>{
+    const r=calc(ids);
+    return`<h2>پلی‌گون ${i+1}</h2><div id="res"><span class="n">${fmt(r.a)}</span> مترمربع (<span class="n">${fmt(r.a/1e4,4)}</span> هکتار)</div><div>محیط: <span class="n">${fmt(r.len)}</span> متر</div>${crosses(ids)?'<div>⚠️ اضلاع همدیگر را قطع کرده‌اند؛ مساحت درست نیست. ترتیب نقاط را اصلاح کنید.</div>':''}<details><summary>طول اضلاع</summary>${r.sides.map(s=>'<div class="n">'+esc(s)+'</div>').join('')}</details>${divUI(ids,i)}<button data-pg="${i}">حذف پلی‌گون</button>`;
+  }).join('');
+  $('tb').innerHTML='<tr><th>نام</th><th>X</th><th>Y</th><th></th></tr>'+S.pts.map((p,i)=>`<tr><td>${esc(p.n)}</td><td>${p.x}</td><td>${p.y}</td><td><button data-sel="${i}"${S.cur.includes(i)?' class="p"':''}>${S.cur.includes(i)?S.cur.indexOf(i)+1:'انتخاب'}</button> <button data-pt="${i}" aria-label="حذف نقطه">✕</button></td></tr>`).join('');
+  save();draw();
+}
+function close(){
+  if(S.cur.length<3)return say('حداقل ۳ نقطه لازم است.');
+  S.polys.push(S.cur);S.cur=[];say('پلی‌گون ساخته شد.');update();
+}
+$('close').onclick=close;
+$('all').onclick=()=>{S.cur=S.pts.map((_,i)=>i);close()};
+$('undo').onclick=()=>{S.cur.pop();update()};
+$('fit').onclick=fit;
+$('add').onclick=()=>{
+  if(addLines(($('nm').value.trim().replace(/[\s,]+/g,'-'))+' '+$('e').value+' '+$('nn').value))$('nm').value=$('e').value=$('nn').value='';
+};
+$('imp').onclick=()=>{if(addLines($('t').value))$('t').value=''};
+$('f').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const out=m=>$('fmsg').textContent=m,r=new FileReader;
+  r.onerror=()=>out('فایل باز نشد. متن آن را کپی و در کادر بالا بچسبانید.');
+  r.onload=()=>{
+    const b=new Uint8Array(r.result);
+    const enc=b[0]==255&&b[1]==254?'utf-16le':b[0]==254&&b[1]==255?'utf-16be':'utf-8';
+    const ok=addLines(new TextDecoder(enc).decode(b));
+    out(f.name+': '+$('msg').textContent);
+    if(ok){showTab('map');fit()}
+  };
+  r.readAsArrayBuffer(f);e.target.value='';
+};
+$('close2').onclick=()=>{const n=S.cur.length;close();if(n>2)showTab('map');else $('fmsg').textContent='حداقل ۳ نقطه لازم است.'};
+$('clr').onclick=()=>{
+  if(!armed){armed=true;$('clr').textContent='مطمئنید؟ دوباره بزنید';setTimeout(()=>{armed=false;$('clr').textContent='پاک کردن همه'},3000);return}
+  armed=false;$('clr').textContent='پاک کردن همه';S={pts:[],polys:[],cur:[]};update();
+};
+document.addEventListener('click',e=>{
+  const{pg,pt,sel,dv,ex,show,exp}=e.target.dataset;
+  if(show!==undefined){const[i,k]=show.split(',').map(Number);k>=0?showPiece(i,k):showPoly(i)}
+  if(exp!==undefined){const[i,k]=exp.split(',').map(Number);saveTxt(csv(pieceList(i,k)),'polygon-'+(i+1)+'-part-'+(k+1)+'.txt')}
+  if(ex!==undefined)saveTxt(csv(polyRows(+ex).list),'polygon-'+(+ex+1)+'.txt');
+  if(pg!==undefined||pt!==undefined||dv!==undefined){shown=shownK=-1;$('info').innerHTML=''}
+  if(dv!==undefined){
+    const val=+lat($('vl'+dv).value.replace(/[,٬]/g,''));
+    S.div=S.div||{};
+    S.div[S.polys[dv].join()]={side:+$('sd'+dv).value,mode:$('md'+dv).value,type:$('ty'+dv).value,val:val>0?val:-1,rev:$('rv'+dv).checked};
+    update();
+  }
+  if(sel!==undefined){const k=+sel;S.cur=S.cur.includes(k)?S.cur.filter(i=>i!==k):[...S.cur,k];say(S.cur.length+' رأس انتخاب شد.');update()}
+  if(pg!==undefined){S.polys.splice(+pg,1);update()}
+  if(pt!==undefined){
+    const k=+pt,fix=a=>a.filter(i=>i!==k).map(i=>i>k?i-1:i);
+    S.pts.splice(k,1);S.cur=fix(S.cur);S.polys=S.polys.map(fix).filter(a=>a.length>2);update();
+  }
+});
+/* لمس: کشیدن، زوم دو انگشتی، انتخاب نقطه */
+const P=new Map;let moved=0;
+const pos=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function zoom(f,[X,Y]){
+  const dx=X-c.clientWidth/2,dy=Y-c.clientHeight/2;
+  v.x+=dx/v.s*(1-1/f);v.y-=dy/v.s*(1-1/f);v.s*=f;
+}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);if(!P.size)moved=0;P.set(e.pointerId,pos(e))};
+c.onpointermove=e=>{
+  if(!P.has(e.pointerId))return;
+  const old=P.get(e.pointerId),now=pos(e);
+  if(P.size==1){v.x-=(now[0]-old[0])/v.s;v.y+=(now[1]-old[1])/v.s;moved+=Math.hypot(now[0]-old[0],now[1]-old[1])}
+  else{
+    const o=[...P].find(([k])=>k!==e.pointerId)[1];
+    const d0=Math.hypot(old[0]-o[0],old[1]-o[1]),d1=Math.hypot(now[0]-o[0],now[1]-o[1]);
+    if(d0&&d1)zoom(d1/d0,o);moved=99;
+  }
+  P.set(e.pointerId,now);draw();
+};
+c.onpointerup=e=>{
+  P.delete(e.pointerId);
+  if(P.size||moved>8)return;
+  const[X,Y]=pos(e);let best=-1,bd=32;
+  S.pts.forEach((p,i)=>{const[a,b]=scr(p),d=Math.hypot(a-X,b-Y);if(d<bd){bd=d;best=i}});
+  if(best<0){
+    const i=polyAt(X,Y),r=i<0?null:polyRows(i).r;
+    const k=r?r.pieces.findIndex(q=>inside(q.v.map(scr),X,Y)):-1;
+    return k<0?showPoly(i):showPiece(i,k);
+  }
+  if(best===S.cur[0]&&S.cur.length>2)return close();
+  if(!S.cur.includes(best)){S.cur.push(best);say(S.cur.length+' رأس انتخاب شد.');update()}
+};
+c.onpointercancel=e=>P.delete(e.pointerId);
+c.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15,pos(e));draw()};
+$('exp').onclick=()=>saveTxt(exportText(),'utm-points.txt');
+onresize=draw;
+update();fit();
+</script>
+</body>
+</html>

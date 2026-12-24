@@ -1,0 +1,6 @@
+{
+  "name": "مساحت‌یاب UTM",
+  "description": "ابزار موبایلی نقشه‌برداری برای ورود نقاط UTM، رسم و ساخت پلی‌گون، محاسبه مساحت و طول اضلاع، تقسیم زمین و خروجی فایل txt",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
