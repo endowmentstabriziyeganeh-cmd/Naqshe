@@ -9,7 +9,7 @@
 
     <!-- Common -->
     <string name="unit_sqm">مترمربع</string>
-    <string name="unit_sqm_short">م²</string>
+    <string name="unit_sqm_short">m²</string>
     <string name="unit_hectare">هکتار</string>
     <string name="unit_meter">متر</string>
     <string name="label_name">نام</string>
@@ -63,7 +63,7 @@
     <string name="opt_parallel">موازی ضلع</string>
     <string name="opt_perpendicular">عمود بر ضلع</string>
     <string name="opt_by_count">به تعداد</string>
-    <string name="opt_by_area">مساحت هر قطعه (مترمربع)</string>
+    <string name="opt_by_area">مساحت (m²)</string>
     <string name="placeholder_count_or_area">تعداد یا مساحت</string>
     <string name="label_reverse">شروع از سمت مقابل</string>
     <string name="btn_divide">تقسیم کن</string>

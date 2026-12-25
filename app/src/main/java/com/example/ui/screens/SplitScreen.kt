@@ -69,6 +69,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -515,14 +516,22 @@ private fun PolygonCard(
                     onClick = { selectedMode = DivisionMode.PARALLEL },
                     shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                 ) {
-                    Text(stringResource(R.string.opt_parallel))
+                    Text(
+                        text = stringResource(R.string.opt_parallel),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 SegmentedButton(
                     selected = selectedMode == DivisionMode.PERPENDICULAR,
                     onClick = { selectedMode = DivisionMode.PERPENDICULAR },
                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                 ) {
-                    Text(stringResource(R.string.opt_perpendicular))
+                    Text(
+                        text = stringResource(R.string.opt_perpendicular),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
 
@@ -533,14 +542,22 @@ private fun PolygonCard(
                     onClick = { selectedType = DivisionType.BY_COUNT },
                     shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                 ) {
-                    Text(stringResource(R.string.opt_by_count))
+                    Text(
+                        text = stringResource(R.string.opt_by_count),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 SegmentedButton(
                     selected = selectedType == DivisionType.BY_AREA,
                     onClick = { selectedType = DivisionType.BY_AREA },
                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                 ) {
-                    Text(stringResource(R.string.opt_by_area))
+                    Text(
+                        text = stringResource(R.string.opt_by_area),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
 
